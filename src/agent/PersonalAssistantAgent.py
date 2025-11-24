@@ -1,42 +1,44 @@
+from dotenv import load_dotenv
 from langchain.agents import create_agent
-from langchain_openai import ChatOpenAI
-from src.tools.AgentTools import (
-    sendEmail,
-    createBookingEvent,
-    readCalendarEvents,
-    searchEmail,
-    createDriveDocument,
-    getCurrentTime,
-    webSearch,
-    GOOGLE_MAPS_AVAILABLE,
-    get_google_maps_tools,
-    getWeather
+from langchain.agents.middleware import (
+    ClearToolUsesEdit,
+    ContextEditingMiddleware,
+    SummarizationMiddleware,
 )
-from src.service.GoogleService import GoogleService
-from langgraph.checkpoint.memory import InMemorySaver
 from langchain_core.rate_limiters import InMemoryRateLimiter
-from langchain.agents.middleware import ContextEditingMiddleware, ClearToolUsesEdit, SummarizationMiddleware
+from langchain_openai import ChatOpenAI
+from langgraph.checkpoint.memory import InMemorySaver
+from pydantic import SecretStr
 
 from src.config import settings
-from dotenv import load_dotenv
-import os
+from src.service.GoogleService import GoogleService
+from src.tools.AgentTools import (
+    createBookingEvent,
+    createDriveDocument,
+    getCurrentTime,
+    getWeather,
+    readCalendarEvents,
+    searchEmail,
+    sendEmail,
+    webSearch,
+)
+from src.tools.GoogleMapTools import get_google_maps_tools
 
 # Load environment variables
 load_dotenv()
 
-class PersonalAssistantAgent:
 
+class PersonalAssistantAgent:
     def __init__(self):
         ## 获取真实用户信息 (从 Google OAuth)
         google_service = GoogleService()
         self._user_info = google_service.get_user_info()
 
-        ## setting up model with DeepSeek API
         self._model = ChatOpenAI(
             model=settings.deepseek_model,
-            openai_api_key=settings.deepseek_api_key,
-            openai_api_base=settings.deepseek_api_base,
-            temperature=settings.deepseek_temperature
+            api_key=SecretStr(settings.deepseek_api_key),
+            base_url=settings.deepseek_api_base,
+            temperature=settings.deepseek_temperature,
         )
 
         self._rate_limiter = InMemoryRateLimiter(
@@ -48,23 +50,22 @@ class PersonalAssistantAgent:
         ## creating an agent with memory management middleware
         # Build tools list
         tools_list = [
-            sendEmail, 
+            sendEmail,
             createBookingEvent,
             readCalendarEvents,
-            searchEmail, 
+            searchEmail,
             createDriveDocument,
             getCurrentTime,
             webSearch,
-            getWeather
+            getWeather,
         ]
-        
-        # Add Google Maps tools if available
-        if GOOGLE_MAPS_AVAILABLE:
-            gmaps_tools = get_google_maps_tools()
-            if gmaps_tools:
-                tools_list.extend(gmaps_tools)
-                print(f"✓ Loaded {len(gmaps_tools)} Google Maps tools")
-        
+
+        # Add Google Maps tools
+        gmaps_tools = get_google_maps_tools()
+        if gmaps_tools:
+            tools_list.extend(gmaps_tools)
+            print(f"✓ Loaded {len(gmaps_tools)} Google Maps tools")
+
         self._agent = create_agent(
             model=self._model,
             tools=tools_list,
@@ -89,7 +90,7 @@ class PersonalAssistantAgent:
                     max_tokens_before_summary=settings.max_context_tokens,  # Trigger summary when exceeding this token count
                     messages_to_keep=10,  # Keep the most recent 10 messages after summarization
                 ),
-            ]
+            ],
         )
 
     def callAgent(self, query):
@@ -98,13 +99,13 @@ class PersonalAssistantAgent:
             {
                 "configurable": {
                     "thread_id": "1",
-                    "rate_limiter": self._rate_limiter
+                    "rate_limiter": self._rate_limiter,
                 }
-             },
+            },
         )
 
     def _getSystemPrompt(self):
-        user_name = self._user_info.get('name', 'User')
+        user_name = self._user_info.get("name", "User")
         return f"""
         You are an intelligent personal assistant for {user_name}.
         Always respond respectfully, helpfully, and professionally.

@@ -1,33 +1,30 @@
 from datetime import datetime
-from typing import Literal
+from typing import Literal, Optional
+
 import pytz
-from src.service.WeatherService import WeatherService
 from langchain.tools import tool
-from src.service.GoogleService import GoogleService
+
 from src.config import settings
+from src.service.GoogleService import GoogleService
+from src.service.WeatherService import WeatherService
 
 # Lazy import for Tavily to avoid import errors if not configured
 _tavily_client = None
+
 
 def _get_tavily_client():
     """Lazy initialization of Tavily client"""
     global _tavily_client
     if _tavily_client is None and settings.tavily_api_key:
         from tavily import TavilyClient
+
         _tavily_client = TavilyClient(api_key=settings.tavily_api_key)
     return _tavily_client
 
 
 googleService = GoogleService()
 weatherService = WeatherService()
-# Import Google Maps tools (Direct API)
-try:
-    from src.tools.GoogleMapTools import get_google_maps_tools
-    GOOGLE_MAPS_AVAILABLE = True
-except ImportError:
-    GOOGLE_MAPS_AVAILABLE = False
-    get_google_maps_tools = lambda: []
-    print("Warning: Google Maps tools not available")
+
 
 @tool
 def sendEmail(to_list: str, subject: str, message_text: str):
@@ -63,27 +60,39 @@ def sendEmail(to_list: str, subject: str, message_text: str):
     googleService.sendEmail(to, subject, message_text)
     return "Sent an email to {}".format(to)
 
-@tool
-def createBookingEvent(summary : str, description : str, start_time : datetime, end_time : datetime, attendees_emails_list=None):
-    """
-        Creates a Google Calendar event.
 
-        Parameters:
-        ----------
-            summary : Summary of the event
-            description : Description of the event
-            start_time : Start time of the event
-            end_time : End time of the event
-            attendees_emails_list : List of attendee emails
+@tool
+def createBookingEvent(
+    summary: str,
+    description: str,
+    start_time: datetime,
+    end_time: datetime,
+    attendees_emails_list=None,
+):
+    """
+    Creates a Google Calendar event.
+
+    Parameters:
+    ----------
+        summary : Summary of the event
+        description : Description of the event
+        start_time : Start time of the event
+        end_time : End time of the event
+        attendees_emails_list : List of attendee emails
     """
     print("About to create booking event")
-    return googleService.createBookingEvent(summary, description, start_time, end_time, attendees_emails_list)
+    return googleService.createBookingEvent(
+        summary, description, start_time, end_time, attendees_emails_list
+    )
+
 
 @tool
-def readCalendarEvents(start_time: datetime, end_time: datetime, max_results: int = 10) -> str:
+def readCalendarEvents(
+    start_time: datetime, end_time: datetime, max_results: int = 10
+) -> str:
     """
     Read calendar events within a specified time range.
-    
+
     Parameters:
     ----------
     start_time : datetime
@@ -92,7 +101,7 @@ def readCalendarEvents(start_time: datetime, end_time: datetime, max_results: in
         End of the time range to query events
     max_results : int, optional
         Maximum number of events to return (default: 10)
-    
+
     Returns:
     -------
     str
@@ -103,7 +112,7 @@ def readCalendarEvents(start_time: datetime, end_time: datetime, max_results: in
         - Location
         - Attendees
         - Event link
-    
+
     Notes:
     -----
     - Use this tool to check upcoming events, view schedule, or find specific meetings
@@ -114,46 +123,48 @@ def readCalendarEvents(start_time: datetime, end_time: datetime, max_results: in
     """
     print("Reading calendar events...")
     events = googleService.getCalendarEvents(start_time, end_time, max_results)
-    
+
     if not events:
         return f"No events found between {start_time.strftime('%Y-%m-%d %H:%M')} and {end_time.strftime('%Y-%m-%d %H:%M')}"
-    
+
     # Format events for display
     formatted_output = []
     formatted_output.append(f"Found {len(events)} event(s):\n")
-    
+
     for idx, event in enumerate(events, 1):
         formatted_output.append(f"{idx}. {event['summary']}")
         formatted_output.append(f"   Time: {event['start']} to {event['end']}")
-        
-        if event['description']:
+
+        if event["description"]:
             formatted_output.append(f"   Description: {event['description']}")
-        
-        if event['location']:
+
+        if event["location"]:
             formatted_output.append(f"   Location: {event['location']}")
-        
-        if event['attendees']:
+
+        if event["attendees"]:
             formatted_output.append(f"   Attendees: {', '.join(event['attendees'])}")
-        
+
         formatted_output.append(f"   Link: {event['htmlLink']}")
         formatted_output.append("")  # Empty line between events
-    
+
     return "\n".join(formatted_output)
 
+
 @tool
-def searchEmail(query : str):
+def searchEmail(query: str):
     """
-        Search emails using gmail api.
-        Parameters:
-            query : valid email search query that can be used in google api
-        :return
-            messages
+    Search emails using gmail api.
+    Parameters:
+        query : valid email search query that can be used in google api
+    :return
+        messages
     """
     print("Searching emails...")
     return googleService.searchEmail(query)
 
+
 @tool
-def createDriveDocument(documentName : str, documentContent : str):
+def createDriveDocument(documentName: str, documentContent: str):
     """
     Creates a Google Drive document.
     Parameters:
@@ -164,11 +175,12 @@ def createDriveDocument(documentName : str, documentContent : str):
     print("About to create drive document")
     return googleService.createDocumentInDrive(documentName, documentContent)
 
+
 @tool
-def getWeather(location: str, date: str = None):
+def getWeather(location: str, date: Optional[str] = None):
     """
     Queries weather information for a specific location and date.
-    
+
     Parameters:
     ----------
     location : str
@@ -176,12 +188,12 @@ def getWeather(location: str, date: str = None):
     date : str, optional
         The date to query weather for in format "YYYY-MM-DD".
         If not provided, returns current weather.
-    
+
     Returns:
     -------
     str
         Weather information including temperature, conditions, humidity, etc.
-    
+
     Notes:
     -----
     - Supports major cities worldwide
@@ -191,19 +203,20 @@ def getWeather(location: str, date: str = None):
     print(f"Querying weather for {location}...")
     return weatherService.get_weather(location, date)
 
+
 @tool
 def getCurrentTime() -> str:
     """
     Get the current date and time with timezone information.
-    
+
     Returns:
     -------
     str
         Current date, time, day of week, week number, and timezone information
-    
+
     Notes:
     -----
-    - Use this tool when you need to know the current time for scheduling, 
+    - Use this tool when you need to know the current time for scheduling,
       time-based queries, or date calculations
     - Returns time in the configured timezone (from GOOGLE_CALENDAR_TIMEZONE)
     - Includes day of week and ISO week number for better context
@@ -211,11 +224,11 @@ def getCurrentTime() -> str:
     # Get timezone from settings
     tz = pytz.timezone(settings.google_calendar_timezone)
     now = datetime.now(tz)
-    
+
     # Format comprehensive time information
     day_of_week = now.strftime("%A")  # Full day name (e.g., "Monday")
     week_number = now.isocalendar()[1]  # ISO week number
-    
+
     return (
         f"Current Time: {now.strftime('%Y-%m-%d %H:%M:%S')}\n"
         f"Day: {day_of_week}\n"
@@ -223,16 +236,17 @@ def getCurrentTime() -> str:
         f"Timezone: {settings.google_calendar_timezone}"
     )
 
+
 @tool
 def webSearch(
     query: str,
     max_results: int = 5,
     topic: Literal["general", "news"] = "general",
-    include_raw_content: bool = False
+    include_raw_content: bool = False,
 ) -> str:
     """
     Search the web for information using Tavily search API.
-    
+
     Parameters:
     ----------
     query : str
@@ -243,12 +257,12 @@ def webSearch(
         Type of search - "general" for web search or "news" for news articles (default: "general")
     include_raw_content : bool, optional
         Whether to include full page content in results (default: False)
-    
+
     Returns:
     -------
     str
         Search results with titles, URLs, and snippets
-    
+
     Notes:
     -----
     - Use this tool to find current information, news, or facts from the internet
@@ -256,28 +270,30 @@ def webSearch(
     - Returns formatted search results with relevant information
     """
     tavily_client = _get_tavily_client()
-    
+
     if not tavily_client:
         return "Error: Web search is not available. TAVILY_API_KEY is not configured."
-    
+
     try:
         results = tavily_client.search(
             query=query,
             max_results=max_results,
             topic=topic,
-            include_raw_content=include_raw_content
+            include_raw_content=include_raw_content,
         )
-        
+
         # Format the results for better readability
         formatted_results = []
-        for idx, result in enumerate(results.get('results', []), 1):
+        for idx, result in enumerate(results.get("results", []), 1):
             formatted_results.append(
                 f"{idx}. {result.get('title', 'No title')}\n"
                 f"   URL: {result.get('url', 'No URL')}\n"
                 f"   {result.get('content', 'No content')}\n"
             )
-        
-        return "\n".join(formatted_results) if formatted_results else "No results found."
-    
+
+        return (
+            "\n".join(formatted_results) if formatted_results else "No results found."
+        )
+
     except Exception as e:
         return f"Error performing web search: {str(e)}"
