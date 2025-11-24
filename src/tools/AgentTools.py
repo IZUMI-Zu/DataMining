@@ -3,23 +3,16 @@ from typing import Literal, Optional
 
 import pytz
 from langchain.tools import tool
+from tavily import TavilyClient
 
 from src.config import settings
 from src.service.GoogleService import GoogleService
 from src.service.WeatherService import WeatherService
 
-# Lazy import for Tavily to avoid import errors if not configured
-_tavily_client = None
-
-
-def _get_tavily_client():
-    """Lazy initialization of Tavily client"""
-    global _tavily_client
-    if _tavily_client is None and settings.tavily_api_key:
-        from tavily import TavilyClient
-
-        _tavily_client = TavilyClient(api_key=settings.tavily_api_key)
-    return _tavily_client
+# Initialize Tavily client if API key is available
+tavily_client = None
+if settings.tavily_api_key:
+    tavily_client = TavilyClient(api_key=settings.tavily_api_key)
 
 
 googleService = GoogleService()
@@ -269,8 +262,6 @@ def webSearch(
     - Requires TAVILY_API_KEY to be configured in settings
     - Returns formatted search results with relevant information
     """
-    tavily_client = _get_tavily_client()
-
     if not tavily_client:
         return "Error: Web search is not available. TAVILY_API_KEY is not configured."
 
