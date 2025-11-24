@@ -1,10 +1,9 @@
-import requests
-import os
 from datetime import datetime
-from dotenv import load_dotenv
 
-# 加载环境变量
-load_dotenv()
+import requests
+
+from src.config import settings
+
 
 class WeatherService:
     # 常用城市 Location ID 映射表（避免调用 city/lookup API）
@@ -67,9 +66,9 @@ class WeatherService:
         # 1. API Host格式: mh2k5ngr5k.re.qweatherapi.com,YOUR_API_KEY
         # 2. 只有API Key: YOUR_API_KEY (自动使用免费开发版API)
         # 3. 只有API Host: mh2k5ngr5k.re.qweatherapi.com (不推荐)
-        
-        api_config = os.getenv("WEATHER_API_KEY", "")
-        
+
+        api_config = settings.weather_api_key or ""
+
         if not api_config:
             print("⚠️  WEATHER_API_KEY not configured in .env file")
             self.base_url = "https://devapi.qweather.com/v7"
