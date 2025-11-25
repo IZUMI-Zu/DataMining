@@ -1,13 +1,7 @@
 # **AI Agent CLI – Personal Assistant Agent**
 
-A terminal-based AI Agent built with **LangChain**, **Google Gemini 2.5 Pro**, and Google Workspace APIs.
-This assistant can generate study or interview preparation plans, interact with Gmail, upload files to Google Drive, and more — all through a clean **CLI interface**.
-
-<p align="center">
-  <img src="sample_cli.png" width="650">
-</p>
-
----
+A terminal-based AI Agent built with **LangChain**, **DeepSeek V3**, and Google Workspace APIs.
+This assistant can generate study or interview preparation plans, interact with Gmail, upload files to Google Drive, check weather, navigate with Google Maps, and search the web — all through a clean **TUI interface**.
 
 ## 🚀 **Features**
 
@@ -33,39 +27,48 @@ This assistant can generate study or interview preparation plans, interact with 
 * Can create calendar events with or without invited participants.
 * Read and query calendar events within time ranges.
 
-### **✓ Google Maps MCP Integration**
+### **✓ Google Maps Integration**
 
-* Official Google Maps MCP Server integration
-* Search for places and points of interest
-* Geocoding and reverse geocoding
-* Directions with multiple travel modes
-* Distance matrix calculations
-* Nearby places search
-* Supports both Chinese and English queries
-* Automatic tool discovery via MCP protocol
+* Search for places and points of interest.
+* Geocoding and reverse geocoding.
+* Directions with multiple travel modes (Drive, Walk, Bicycle, Transit).
+* Nearby places search.
 
-### **✓ CLI Interface**
+### **✓ Weather Information**
 
-* Simple and intuitive command-line experience.
+* Real-time weather updates for major cities worldwide.
+* 3-day weather forecasts.
+* Powered by QWeather API.
+
+### **✓ Web Search**
+
+* Real-time web search capabilities using Tavily API.
+* Retrieve news and general information.
+
+### **✓ TUI Interface**
+
+* Simple and intuitive Text User Interface (TUI) experience using **Rich**.
 * No web UI or additional desktop software needed.
 
-### **✓ LLM Reasoning with Gemini 2.5 Pro**
+### **✓ LLM Reasoning with DeepSeek**
 
 * Integrated with LangChain’s agent framework.
-* Dynamically calls tools such as search, send email, or upload to Drive based on intent.
+* Uses DeepSeek V3 (or other compatible models) for high-performance reasoning.
+* Dynamically calls tools based on user intent.
 
 ---
 
 ## 🛠 **Tech Stack**
 
 | Component                 | Description              |
-| ------------------------- |--------------------------|
+| ------------------------- | ------------------------ |
 | **Python 3.10+**          | Main runtime             |
 | **LangChain**             | Agent + Tools            |
-| **Google Gemini 2.5 Pro** | LLM model                |
+| **DeepSeek V3**           | LLM model                |
 | **Google Workspace APIs** | Gmail + Drive + Calendar |
-| **Google Maps MCP**       | Location & Navigation    |
-| **MCP Protocol**          | Tool Integration         |
+| **Google Maps API**       | Location & Navigation    |
+| **QWeather API**          | Weather Data             |
+| **Tavily API**            | Web Search               |
 | **OAuth 2.0**             | Authentication           |
 | **Rich**                  | CLI styling              |
 
@@ -80,37 +83,34 @@ git clone https://github.com/your-username/your-repo.git
 cd your-repo
 ```
 
-### **2. Create Virtual Environment**
+### **2. Install Dependencies**
+
+We recommend using **[uv](https://github.com/astral-sh/uv)** for faster setup, but standard `pip` is also supported.
+
+#### **Option A: Using uv (Recommended)**
 
 ```bash
+# Install dependencies (creates .venv automatically)
+uv sync
+```
+
+#### **Option B: Using standard pip**
+
+```bash
+# Create virtual environment
 python3 -m venv venv
 source venv/bin/activate       # macOS / Linux
 venv\Scripts\activate          # Windows
-```
 
-### **3. Install Dependencies**
-
-```bash
+# Install dependencies
 pip install -r requirements.txt
-```
-
-Minimal example for `requirements.txt`:
-
-```txt
-langchain
-google-generativeai
-google-auth
-google-auth-oauthlib
-google-api-python-client
-python-dotenv
-rich
 ```
 
 ---
 
 ## 🔐 **Google OAuth Setup (Required)**
 
-This project **requires a `credentials.json`** file downloaded from Google Cloud Console.
+This project uses **OAuth 2.0** to access Google services. You need to configure your Client ID and Client Secret in the `.env` file.
 
 ### **Steps:**
 
@@ -125,21 +125,24 @@ Required before you can create OAuth client credentials.
 
 #### 3. Create OAuth Client ID
 
-* Application type: **Desktop App**
+* Go to **APIs & Services > Credentials**.
+* Click **Create Credentials > OAuth client ID**.
+* Application type: **Desktop App**.
+* Name it (e.g., "AI Agent CLI").
 
-#### 4. Download JSON File
+#### 4. Get Client ID and Client Secret
 
-After creating the OAuth client, click **Download JSON**.
+* Once created, you will see a popup with your **Client ID** and **Client Secret**.
+* Copy these values.
 
-#### 5. Place the File in the Required Folder
+#### 5. Configure Environment Variables
 
-Your project must contain:
+Open your `.env` file and paste the values:
 
+```env
+GOOGLE_OAUTH_CLIENT_ID=your-client-id.apps.googleusercontent.com
+GOOGLE_OAUTH_CLIENT_SECRET=your-client-secret
 ```
-creds/credentials.json
-```
-
-The application loads OAuth credentials from this file.
 
 ---
 
@@ -150,79 +153,56 @@ Create a `.env` file with the following variables:
 ```env
 # DeepSeek API (for LLM)
 DEEPSEEK_API_KEY=your_deepseek_api_key
+DEEPSEEK_API_BASE=https://api.deepseek.com
 
-# Google Cloud
-GOOGLE_CLOUD_AUTH_EMAIL=your-email@gmail.com
+# Google Cloud (OAuth)
 GOOGLE_OAUTH_CLIENT_ID=your-client-id.apps.googleusercontent.com
 GOOGLE_OAUTH_CLIENT_SECRET=your-client-secret
 
 # Google Maps API (for location services)
 GOOGLE_MAPS_API_KEY=your_google_maps_api_key
 
-# Optional: Web Search
+# Weather API (QWeather)
+# Format: API_HOST,API_KEY or just API_KEY
+WEATHER_API_KEY=your_qweather_api_key
+
+# Web Search (Tavily)
 TAVILY_API_KEY=your_tavily_api_key
+
 ```
 
 See `.env.example` for a complete configuration template.
-
-### **Google Maps MCP Setup**
-
-**Prerequisites:**
-- Node.js and npm (for running MCP server)
-
-**Steps:**
-1. Install Node.js from [nodejs.org](https://nodejs.org/)
-2. Visit [Google Cloud Console](https://console.cloud.google.com/google/maps-apis)
-3. Enable these APIs:
-   - Places API
-   - Geocoding API
-   - Directions API
-   - Distance Matrix API
-4. Create an API key
-5. Add it to your `.env` file
-
-**Quick Start:**
-```bash
-# Run installation script
-install_google_maps.bat  # Windows
-# or
-./install_google_maps.ps1  # PowerShell
-
-# Test configuration
-python test_google_maps.py
-```
-
-For detailed setup instructions, see `GOOGLE_MAPS_SETUP.md` or `QUICKSTART.md`.
 
 ---
 
 ## 📁 **Project Structure**
 
-This README follows **your exact structure**, as provided:
+```text
+.
+├── main.py                     # Entry point
+├── pyproject.toml
+├── README.md
+├── requirements.txt
+├── run.bat                     # Windows run script
+├── run.ps1                     # PowerShell run script
+├── src/
+│   ├── agent/
+│   │   ├── __init__.py
+│   │   └── PersonalAssistantAgent.py
+│   │
+│   ├── config.py               # Configuration settings
+│   │
+│   ├── service/
+│   │   ├── __init__.py
+│   │   ├── GoogleService.py    # Gmail, Calendar, Drive
+│   │   └── WeatherService.py   # Weather
+│   │
+└── tools/
+       ├── __init__.py
+       ├── AgentTools.py       # LangChain tools wrapper
+       └── GoogleMapTools.py   # Google Maps tools
+```
 
-```
-src/
-├── agent/
-│   ├── __init__.py
-│   └── PersonalAssistantAgent.py
-│
-├── service/
-│   ├── __init__.py
-│   └── GoogleService.py
-│
-├── tools/
-│   ├── __init__.py
-│   └── AgentTools.py
-│
-└── Main.py
-```
-
-Additionally, you must manually create:
-
-```
-creds/
-└── credentials.json
-```
 ---
 
 ## ▶️ **Running the Application**
@@ -230,15 +210,14 @@ creds/
 To start the CLI:
 
 ```bash
-python -m src.Main.py
+# Using standard python (ensure venv is activated)
+python main.py
+
+# OR using uv
+uv run main.py
 ```
 
 ---
-
-## 🧩 **Future Enhancements**
-* Voice command integration
-* Automated multi-step workflows
-* Optional FastAPI dashboard
 
 ---
 
