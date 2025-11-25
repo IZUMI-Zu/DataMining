@@ -9,6 +9,7 @@ ENV/
 creds/
 .env
 token.pickle
+user_info.json
 
 **/__pycache__/
 
